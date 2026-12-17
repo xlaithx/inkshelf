@@ -89,6 +89,7 @@ import com.inkshelf.reader.data.ChapterEntity
 import com.inkshelf.reader.data.ReaderTheme
 import com.inkshelf.reader.data.Settings
 import com.inkshelf.reader.text.BlockKind
+import com.inkshelf.reader.text.ChapterTitle
 import com.inkshelf.reader.ui.common.appContainer
 import com.inkshelf.reader.ui.common.appViewModel
 import com.inkshelf.reader.ui.common.percent
@@ -223,13 +224,14 @@ private fun ReaderContent(
                         .combinedClickable(interactionSource = null, indication = null, onClick = toggleChrome)
                         .padding(bottom = 28.dp),
                 ) {
+                    val heading = ChapterTitle.of(chapter.title, chapter.number)
                     Text(
-                        "Chapter ${chapter.number}",
+                        heading.label,
                         color = colors.muted,
                         style = MaterialTheme.typography.labelLarge,
                     )
                     Text(
-                        chapter.title,
+                        heading.name ?: heading.label,
                         style = textStyle.copy(fontSize = (settings.fontSize * 1.45f).sp, lineHeight = 1.25.em, fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.padding(top = 6.dp),
                     )
@@ -308,7 +310,7 @@ private fun ReaderContent(
                 ) {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                     Column(Modifier.weight(1f)) {
-                        Text(chapter.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(ChapterTitle.of(chapter.title, chapter.number).full, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(ui.novelTitle, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = { listenFrom((listState.firstVisibleItemIndex - 1).coerceAtLeast(0)) }) {

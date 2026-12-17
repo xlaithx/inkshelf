@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inkshelf.reader.text.ChapterTitle
 import com.inkshelf.reader.ui.common.NovelCover
 import com.inkshelf.reader.ui.common.appContainer
 import com.inkshelf.reader.ui.common.percent
@@ -50,7 +51,7 @@ fun HistoryScreen(onOpenChapter: (Long) -> Unit, contentPadding: PaddingValues) 
                     NovelCover(h.novelTitle, h.coverPath, Modifier.width(48.dp).height(72.dp))
                     Column(Modifier.padding(start = 14.dp).weight(1f)) {
                         Text(h.novelTitle, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(h.chapterTitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(ChapterTitle.of(h.chapterTitle, h.number).full, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             "${percent(h.progress)} · ${relativeTime(h.lastReadAt)}",
                             style = MaterialTheme.typography.labelSmall,

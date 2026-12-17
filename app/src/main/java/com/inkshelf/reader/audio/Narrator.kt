@@ -111,7 +111,7 @@ class Narrator(
                 chapterId = ch.id,
                 novelId = ch.novelId,
                 novelTitle = novel?.title ?: "",
-                chapterTitle = ch.title,
+                chapterTitle = com.inkshelf.reader.text.ChapterTitle.of(ch.title, ch.number).full,
                 paragraph = fromParagraph.coerceIn(0, maxOf(0, speech.size - 1)),
                 paragraphCount = speech.size,
                 error = null,

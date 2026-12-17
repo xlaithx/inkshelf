@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.inkshelf.reader.data.ChapterInfo
 import com.inkshelf.reader.data.NovelEntity
+import com.inkshelf.reader.text.ChapterTitle
 import com.inkshelf.reader.ui.common.NovelCover
 import com.inkshelf.reader.ui.common.appContainer
 import com.inkshelf.reader.ui.common.percent
@@ -292,7 +293,7 @@ private fun ChapterRow(
     ) {
         Column(Modifier.weight(1f).alpha(if (chapter.isRead && !selected) 0.5f else 1f)) {
             Text(
-                chapter.title,
+                ChapterTitle.of(chapter.title, chapter.number).full,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
