@@ -68,6 +68,7 @@ fun NovelScreen(
     onBack: () -> Unit,
     onOpenChapter: (Long) -> Unit,
     onAddChapters: (Long) -> Unit,
+    onUpdateFromFile: (Long) -> Unit,
 ) {
     val container = appContainer()
     val repo = container.repository
@@ -125,6 +126,7 @@ fun NovelScreen(
                         IconButton(onClick = { descending = !descending }) { Icon(Icons.Default.SwapVert, "Reverse order") }
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, "More") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text("Update from file") }, onClick = { menuOpen = false; onUpdateFromFile(novelId) })
                             DropdownMenuItem(text = { Text("Add chapters") }, onClick = { menuOpen = false; onAddChapters(novelId) })
                             DropdownMenuItem(text = { Text("Edit details") }, onClick = { menuOpen = false; editing = true })
                             DropdownMenuItem(text = { Text("Change cover") }, onClick = {

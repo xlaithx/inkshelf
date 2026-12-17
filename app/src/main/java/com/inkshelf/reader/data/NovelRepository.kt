@@ -72,6 +72,44 @@ class NovelRepository(
         )
     }
 
+    /**
+     * Matches a newer copy of the novel against what is saved: first by chapter title, then by
+     * position. Matched chapters keep their id, so reading progress and read marks stay.
+     */
+    suspend fun planSync(novelId: Long, parsed: List<ParsedChapter>): SyncPlan {
+        val existing = dao.getChaptersWithText(novelId)
+        val used = HashSet<Long>()
+        val match = arrayOfNulls<ChapterEntity>(parsed.size)
+        val byTitle = existing.groupBy { normalizeTitle(it.title) }
+        parsed.forEachIndexed { i, p ->
+            byTitle[normalizeTitle(p.title)]?.firstOrNull { it.id !in used }?.let { match[i] = it; used += it.id }
+        }
+        parsed.forEachIndexed { i, _ ->
+            if (match[i] == null) existing.getOrNull(i)?.takeIf { it.id !in used }?.let { match[i] = it; used += it.id }
+        }
+        val changed = ArrayList<Pair<Long, ParsedChapter>>()
+        val added = ArrayList<ParsedChapter>()
+        var unchanged = 0
+        val status = parsed.mapIndexed { i, p ->
+            val m = match[i]
+            when {
+                m == null -> { added += p; SyncStatus.New }
+                m.title != p.title || m.content.trim() != p.content.trim() -> { changed += m.id to p; SyncStatus.Updated }
+                else -> { unchanged++; SyncStatus.Same }
+            }
+        }
+        return SyncPlan(changed, added, unchanged, status)
+    }
+
+    suspend fun applySync(novelId: Long, plan: SyncPlan) {
+        db.withTransaction {
+            for ((id, p) in plan.changed) dao.updateChapterText(id, p.title, p.content, p.wordCount)
+            insertChapters(novelId, plan.added)
+        }
+    }
+
+    private fun normalizeTitle(t: String) = t.lowercase().filter { it.isLetterOrDigit() }
+
     suspend fun updateNovelInfo(id: Long, title: String, author: String, description: String) {
         val novel = dao.getNovel(id) ?: return
         dao.updateNovel(novel.copy(title = title.trim(), author = author.trim(), description = description.trim()))

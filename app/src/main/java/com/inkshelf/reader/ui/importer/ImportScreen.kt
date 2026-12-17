@@ -36,11 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.inkshelf.reader.data.SyncStatus
 import com.inkshelf.reader.ui.common.appViewModel
 
 @Composable
-fun ImportScreen(novelId: Long?, onBack: () -> Unit, onDone: (Long) -> Unit) {
-    val vm = appViewModel { ImportViewModel(it, novelId) }
+fun ImportScreen(novelId: Long?, update: Boolean, onBack: () -> Unit, onDone: (Long) -> Unit) {
+    val vm = appViewModel { ImportViewModel(it, novelId, update) }
     val s by vm.state.collectAsStateWithLifecycle()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         vm.readFiles(uris)
@@ -51,7 +52,15 @@ fun ImportScreen(novelId: Long?, onBack: () -> Unit, onDone: (Long) -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (s.existingNovelTitle != null) "Add chapters" else "Add novel") },
+                title = {
+                    Text(
+                        when {
+                            s.updating -> "Update from file"
+                            s.existingNovelTitle != null -> "Add chapters"
+                            else -> "Add novel"
+                        },
+                    )
+                },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
@@ -63,7 +72,15 @@ fun ImportScreen(novelId: Long?, onBack: () -> Unit, onDone: (Long) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 s.existingNovelTitle?.let {
-                    Text("New chapters go after the last chapter of $it.", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (s.updating) {
+                            "Pick the newest copy of $it (the whole book). New chapters are added, edited ones are " +
+                                "refreshed, and your reading progress stays."
+                        } else {
+                            "New chapters go after the last chapter of $it."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -111,8 +128,13 @@ fun ImportScreen(novelId: Long?, onBack: () -> Unit, onDone: (Long) -> Unit) {
                     )
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val sync = s.sync
                     Text(
-                        "Found ${preview.chapters.size} chapters · ${preview.chapters.sumOf { it.wordCount }} words",
+                        if (s.updating && sync != null) {
+                            "${sync.added.size} new · ${sync.changed.size} updated · ${sync.unchanged} unchanged"
+                        } else {
+                            "Found ${preview.chapters.size} chapters · ${preview.chapters.sumOf { it.wordCount }} words"
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                     )
@@ -123,17 +145,30 @@ fun ImportScreen(novelId: Long?, onBack: () -> Unit, onDone: (Long) -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                             Text("${i + 1}.", Modifier.size(width = 40.dp, height = 20.dp), style = MaterialTheme.typography.bodySmall)
                             Text(ch.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            when (s.sync?.status?.getOrNull(i)) {
+                                SyncStatus.New -> Text("NEW  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                SyncStatus.Updated -> Text("UPDATED  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                                else -> {}
+                            }
                             Text("${ch.wordCount} w", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
                 s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                val nothingToDo = s.updating && s.sync?.let { it.added.isEmpty() && it.changed.isEmpty() } == true
                 Button(
-                    enabled = !s.busy,
+                    enabled = !s.busy && !nothingToDo && (!s.updating || s.sync != null),
                     onClick = vm::save,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                 ) {
-                    Text(if (s.existingNovelTitle != null) "Add ${preview.chapters.size} chapters" else "Add to library")
+                    Text(
+                        when {
+                            nothingToDo -> "Already up to date"
+                            s.updating -> "Update novel"
+                            s.existingNovelTitle != null -> "Add ${preview.chapters.size} chapters"
+                            else -> "Add to library"
+                        },
+                    )
                 }
             }
         }

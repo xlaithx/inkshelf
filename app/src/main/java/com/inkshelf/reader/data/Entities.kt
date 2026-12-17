@@ -78,6 +78,18 @@ data class HistoryEntry(
     val coverPath: String?,
 )
 
+/** What updating a novel from a newer copy of its file will change. */
+data class SyncPlan(
+    /** Existing chapter id to its new title and text. */
+    val changed: List<Pair<Long, ParsedChapter>>,
+    val added: List<ParsedChapter>,
+    val unchanged: Int,
+    /** For the preview: each parsed chapter in file order, with what will happen to it. */
+    val status: List<SyncStatus>,
+)
+
+enum class SyncStatus { New, Updated, Same }
+
 /** A chapter that has been parsed from an import but not saved yet. */
 data class ParsedChapter(val title: String, val content: String) {
     val wordCount: Int get() = countWords(content)

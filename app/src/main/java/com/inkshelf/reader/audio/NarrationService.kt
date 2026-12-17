@@ -53,7 +53,7 @@ class NarrationService : Service() {
         when (intent?.action) {
             ACTION_TOGGLE -> narrator.toggle()
             ACTION_STOP -> {
-                narrator.pause()
+                narrator.stop()
                 stopSelf()
                 return START_NOT_STICKY
             }

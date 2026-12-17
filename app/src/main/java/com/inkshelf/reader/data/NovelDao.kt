@@ -48,6 +48,12 @@ interface NovelDao {
     @Insert
     suspend fun insertChapters(chapters: List<ChapterEntity>)
 
+    @Query("SELECT * FROM chapters WHERE novelId = :novelId ORDER BY number")
+    suspend fun getChaptersWithText(novelId: Long): List<ChapterEntity>
+
+    @Query("UPDATE chapters SET title = :title, content = :content, wordCount = :wordCount WHERE id = :id")
+    suspend fun updateChapterText(id: Long, title: String, content: String, wordCount: Int)
+
     @Query("SELECT COALESCE(MAX(number), 0) FROM chapters WHERE novelId = :novelId")
     suspend fun maxNumber(novelId: Long): Int
 

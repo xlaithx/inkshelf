@@ -135,8 +135,12 @@ class Narrator(
         NarrationService.refresh(appContext)
     }
 
+    /** Stops listening entirely: the player bar and notification go away. */
     fun stop() {
         pause()
+        chapter = null
+        speech = emptyList()
+        _state.value = NarratorState()
         appContext.stopService(Intent(appContext, NarrationService::class.java))
     }
 

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inkshelf.reader.AppContainer
+import com.inkshelf.reader.data.SyncPlan
 import com.inkshelf.reader.importer.ImportPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,10 +22,16 @@ data class ImportUiState(
     val busy: Boolean = false,
     val error: String? = null,
     val savedNovelId: Long? = null,
+    val updating: Boolean = false,
+    val sync: SyncPlan? = null,
 )
 
-class ImportViewModel(private val container: AppContainer, private val novelId: Long?) : ViewModel() {
-    private val _state = MutableStateFlow(ImportUiState())
+class ImportViewModel(
+    private val container: AppContainer,
+    private val novelId: Long?,
+    private val update: Boolean,
+) : ViewModel() {
+    private val _state = MutableStateFlow(ImportUiState(updating = update && novelId != null))
     val state: StateFlow<ImportUiState> = _state.asStateFlow()
 
     init {
@@ -76,11 +83,18 @@ class ImportViewModel(private val container: AppContainer, private val novelId: 
                 title = it.title.ifBlank { preview.suggestedTitle ?: "" },
                 author = it.author.ifBlank { preview.suggestedAuthor ?: "" },
                 description = it.description.ifBlank { preview.suggestedDescription ?: "" },
+                sync = null,
             )
+        }
+        if (update && novelId != null && preview.chapters.isNotEmpty()) {
+            viewModelScope.launch {
+                val plan = container.repository.planSync(novelId, preview.chapters)
+                _state.update { it.copy(sync = plan) }
+            }
         }
     }
 
-    fun clearPreview() = _state.update { it.copy(preview = null, error = null) }
+    fun clearPreview() = _state.update { it.copy(preview = null, sync = null, error = null) }
 
     fun save() {
         val s = _state.value
@@ -89,7 +103,11 @@ class ImportViewModel(private val container: AppContainer, private val novelId: 
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
             try {
-                val id = if (novelId != null) {
+                val plan = s.sync
+                val id = if (update && novelId != null) {
+                    if (plan != null) container.repository.applySync(novelId, plan)
+                    novelId
+                } else if (novelId != null) {
                     container.repository.addChapters(novelId, preview.chapters)
                     novelId
                 } else {

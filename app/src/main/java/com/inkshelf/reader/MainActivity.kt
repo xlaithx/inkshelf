@@ -165,6 +165,7 @@ private fun AppNavHost(nav: NavHostController) {
                 onBack = { nav.popBackStack() },
                 onOpenChapter = openChapter,
                 onAddChapters = { nav.navigate("import?novelId=$it") },
+                onUpdateFromFile = { nav.navigate("import?novelId=$it&update=true") },
             )
         }
         composable(
@@ -183,12 +184,16 @@ private fun AppNavHost(nav: NavHostController) {
             )
         }
         composable(
-            "import?novelId={novelId}",
-            arguments = listOf(navArgument("novelId") { type = NavType.LongType; defaultValue = -1L }),
+            "import?novelId={novelId}&update={update}",
+            arguments = listOf(
+                navArgument("novelId") { type = NavType.LongType; defaultValue = -1L },
+                navArgument("update") { type = NavType.BoolType; defaultValue = false },
+            ),
         ) { entry ->
             val novelId = entry.arguments?.getLong("novelId")?.takeIf { it > 0 }
             ImportScreen(
                 novelId = novelId,
+                update = entry.arguments?.getBoolean("update") ?: false,
                 onBack = { nav.popBackStack() },
                 onDone = { id ->
                     nav.popBackStack()
